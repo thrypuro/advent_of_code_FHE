@@ -1,4 +1,4 @@
-use tfhe::{ClientKey, FheBool, FheUint16, prelude::*};
+use tfhe::{ClientKey, FheBool, FheUint16, FheUint64, prelude::*};
 
 pub struct EncryptedVector16 {
     pub data: Vec<FheUint16>,
@@ -43,5 +43,21 @@ impl EncryptedVector16 {
             .iter()
             .map(|encrypted_value| encrypted_value.decrypt(client_key))
             .collect()
+    }
+}
+
+/// Encrypted inclusive ranges `(lo, hi)`.
+pub struct EncryptedRanges64 {
+    pub data: Vec<(FheUint64, FheUint64)>,
+}
+
+impl EncryptedRanges64 {
+    pub fn encrypt(clear_data: &[(u64, u64)], client_key: &ClientKey) -> EncryptedRanges64 {
+        EncryptedRanges64 {
+            data: clear_data
+                .iter()
+                .map(|&(lo, hi)| (FheUint64::encrypt(lo, client_key), FheUint64::encrypt(hi, client_key)))
+                .collect(),
+        }
     }
 }

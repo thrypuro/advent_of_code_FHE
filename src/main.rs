@@ -5,9 +5,10 @@ use tfhe::{CompressedServerKey, ConfigBuilder};
 
 mod day1;
 mod day2;
+mod day3;
 mod types;
 
-use types::{EncryptedRanges64, EncryptedVector16};
+use types::{EncryptedBanks, EncryptedRanges64, EncryptedVector16};
 
 fn main() {
     // Usage: cargo run --release -- [day]   (defaults to day 1)
@@ -23,6 +24,7 @@ fn main() {
     match day {
         1 => run_day1(&client_key),
         2 => run_day2(&client_key, &server_key),
+        3 => run_day3(&client_key, &server_key),
         _ => eprintln!("Day {day} not implemented yet"),
     }
 }
@@ -50,7 +52,9 @@ fn run_day1(client_key: &ClientKey) {
     let encrypted_start_dial = FheUint16::encrypt(50u16, client_key);
     let encrypted_modulo = FheUint16::encrypt(100u16, client_key);
 
+    let start = Instant::now();
     let encrypted_result = day1::compute_dials(&encrypted_vector, encrypted_start_dial, encrypted_modulo);
+    println!("FHE computation took {:.1?}", start.elapsed());
     let decrypted_result = encrypted_result.decrypt(client_key);
     println!("Decrypted Result: {:?}", decrypted_result);
 
@@ -79,6 +83,28 @@ fn run_day2(client_key: &ClientKey, server_key: &ServerKey) {
     println!("Part 2 (decrypted): {part2}");
 
     let (clear1, clear2) = day2::clear_reference(&ranges);
+    println!("Plaintext check: part 1 {}, part 2 {}",
+        if part1 == clear1 { "matches" } else { "MISMATCH" },
+        if part2 == clear2 { "matches" } else { "MISMATCH" });
+}
+
+fn run_day3(client_key: &ClientKey, server_key: &ServerKey) {
+    let input = fs::read_to_string("inputs/day3.txt").expect("Failed to read inputs/day3.txt");
+    let banks = day3::parse(&input);
+
+    // Client encrypts every battery digit.
+    let encrypted_banks = EncryptedBanks::encrypt(&banks, client_key);
+
+    let start = Instant::now();
+    let (enc_part1, enc_part2) = day3::total_joltage(&encrypted_banks, server_key);
+    println!("FHE computation took {:.1?}", start.elapsed());
+
+    let part1: u64 = enc_part1.decrypt(client_key);
+    let part2: u64 = enc_part2.decrypt(client_key);
+    println!("Part 1 (decrypted): {part1}");
+    println!("Part 2 (decrypted): {part2}");
+
+    let (clear1, clear2) = day3::clear_reference(&banks);
     println!("Plaintext check: part 1 {}, part 2 {}",
         if part1 == clear1 { "matches" } else { "MISMATCH" },
         if part2 == clear2 { "matches" } else { "MISMATCH" });

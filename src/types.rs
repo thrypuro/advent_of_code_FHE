@@ -1,4 +1,4 @@
-use tfhe::{ClientKey, FheBool, FheUint16, FheUint64, prelude::*};
+use tfhe::{ClientKey, FheBool, FheUint8, FheUint16, FheUint64, prelude::*};
 
 pub struct EncryptedVector16 {
     pub data: Vec<FheUint16>,
@@ -57,6 +57,22 @@ impl EncryptedRanges64 {
             data: clear_data
                 .iter()
                 .map(|&(lo, hi)| (FheUint64::encrypt(lo, client_key), FheUint64::encrypt(hi, client_key)))
+                .collect(),
+        }
+    }
+}
+
+/// Encrypted battery banks: one `FheUint8` per digit.
+pub struct EncryptedBanks {
+    pub data: Vec<Vec<FheUint8>>,
+}
+
+impl EncryptedBanks {
+    pub fn encrypt(clear_data: &[Vec<u8>], client_key: &ClientKey) -> EncryptedBanks {
+        EncryptedBanks {
+            data: clear_data
+                .iter()
+                .map(|bank| bank.iter().map(|&d| FheUint8::encrypt(d, client_key)).collect())
                 .collect(),
         }
     }
